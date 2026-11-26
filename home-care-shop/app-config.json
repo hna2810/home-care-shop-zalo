@@ -1,0 +1,14 @@
+{
+  "app": {
+    "title": "Home Care Shop",
+    "headerColor": "#4BBFD2",
+    "textColor": { "light": "white", "dark": "white" },
+    "statusBar": "normal",
+    "actionBarHidden": true,
+    "hideIOSSafeAreaBottom": false,
+    "hideAndroidBottomNavigationBar": false
+  },
+  "listCSS": [],
+  "listSyncJS": [],
+  "listAsyncJS": []
+}

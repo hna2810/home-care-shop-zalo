@@ -1,0 +1,17 @@
+# Chỉ đưa lên Git code app + plugin; mọi thứ khác (hồ sơ, ảnh, kế hoạch) giữ trên máy
+/*
+!/.gitignore
+!/README.md
+!/home-care-shop/
+!/hc-zalo-shop/
+
+# Bí mật và file sinh ra
+.env
+.env.*
+home-care-shop/src/config.local.ts
+home-care-shop/node_modules/
+home-care-shop/www/
+home-care-shop/preview.html
+*.bak
+*.bak-*
+*.tmp

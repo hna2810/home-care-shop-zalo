@@ -1,0 +1,9 @@
+{
+  "name": "home-care-shop",
+  "framework": "react-typescript",
+  "cssPreProcessor": "scss",
+  "includeTailwind": true,
+  "package": "zmp-ui",
+  "stateManagement": "jotai",
+  "template": "single-view"
+}

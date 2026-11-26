@@ -1,0 +1,114 @@
+/* ---------- Liên hệ ---------- */
+.ct-hero {
+  position: relative;
+  overflow: hidden;
+  color: #fff;
+  padding: calc(10px + env(safe-area-inset-top)) 14px 74px;
+  background:
+    radial-gradient(90% 70% at 50% 0%, rgba(255, 255, 255, 0.14), transparent 70%),
+    linear-gradient(160deg, #0e7a8c, #0b6f80 55%, #0a5865);
+}
+.ct-hero::before,
+.ct-hero::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+}
+.ct-hero::before { width: 280px; height: 280px; left: -120px; bottom: -150px; }
+.ct-hero::after { width: 200px; height: 200px; right: -70px; top: -80px; }
+
+.ct-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 12px;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 14px 30px rgba(23, 37, 47, 0.12);
+  button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink);
+    padding: 4px 0;
+  }
+  span {
+    width: 50px;
+    height: 50px;
+    border-radius: 16px;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    box-shadow: 0 8px 16px rgba(23, 37, 47, 0.16);
+  }
+}
+.ct-h { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); margin-bottom: 8px; }
+.ct-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid #ece5dc;
+}
+.ct-row:first-of-type { border-top: 0; }
+.ct-ic { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: #e7f8ee; color: #166534; flex-shrink: 0; }
+.ct-ic.main { background: #166534; color: #fff; }
+.ct-call { font-size: 12.5px; font-weight: 800; color: #fff; background: #15803d; border-radius: 999px; padding: 7px 14px; }
+
+.ct-branch {
+  background: #fff;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+.ct-map {
+  position: relative;
+  height: 96px;
+  background:
+    radial-gradient(circle at 30% 40%, #cfe9df 0 18%, transparent 19%),
+    radial-gradient(circle at 80% 70%, #d9ecf4 0 22%, transparent 23%),
+    #e6efe9;
+}
+.ct-pin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -70%);
+  width: 42px;
+  height: 42px;
+  border-radius: 50% 50% 50% 4px;
+  rotate: -45deg;
+  display: grid;
+  place-items: center;
+  background: var(--sale);
+  color: #fff;
+  box-shadow: 0 8px 16px rgba(196, 42, 63, 0.35);
+  animation: float 2.6s ease-in-out infinite;
+  svg { rotate: 45deg; }
+}
+.ct-badge {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #fff;
+  background: var(--ink);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+.ct-web {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--brand-soft);
+}
