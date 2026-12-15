@@ -58,3 +58,21 @@ Chép thư mục vào `wp-content/plugins/` rồi kích hoạt. Cấu hình ở 
 Route công khai được LiteSpeed cache 10 phút và trả `Access-Control-Allow-Origin: *`; route có dữ liệu khách không bao giờ cache.
 
 Lưu ý: trên WooCommerce lưu đơn kiểu cũ (không HPOS), `wc_get_orders()` bỏ qua `meta_query` và trả về tất cả đơn, nên plugin tra đơn theo Zalo ID bằng SQL trực tiếp.
+
+## Cập nhật 15/12/2026: bản đang chạy (v16 → v19)
+
+Mã nguồn React trong `home-care-shop/` là bản ngày 26/11. Các bản sau đó (v10–v16: popup chuyển khoản, Checkout SDK) chỉ còn dưới dạng **gói đã build**.
+Gói build của bản 19 (bản 16 + màu chủ đạo xanh lá `#2c6a17`, logo nền xanh lá, chữ trang chủ mới) nằm ở `release/v19/` và deploy thẳng được:
+
+```bash
+cd release/v19
+npx zmp-cli@4.0.7 login            # quét QR bằng Zalo của tài khoản Admin/Developer
+npx zmp-cli@4.0.7 deploy -e -p -t -o www -m "mô tả phiên bản"   # -t = bản Testing
+```
+
+- `app-config.json` khai báo file JS/CSS (`listSyncJS`, `listCSS`) và màu thanh tiêu đề.
+- Muốn sửa chữ hoặc màu: sửa trực tiếp `www/assets/*.js` / `*.css` (đã minify), hoặc theo cách trong `tools/patch-v16-to-v19.py`.
+- Tải gói build của một phiên bản bất kỳ đang có trên Zalo: `https://h5.zadn.vn/zapps/<APP_ID>/<SỐ_PHIÊN_BẢN>/assets/<tên file>` (tên file lấy trong `APP_CONFIG` ở `https://h5.zdn.vn/zapps/<APP_ID>/`).
+- Xem thử trên máy: phải phục vụ dưới đường dẫn `/zapps/<APP_ID>/` (Router dùng basename này).
+
+Plugin `hc-zalo-shop/` đã cập nhật lên 1.3.0 (thêm `checkout.php` cho Zalo Checkout SDK). Khoá bí mật (App Secret, Checkout private key, Open API key) chỉ nằm trong cài đặt plugin trên website, không có trong repo.

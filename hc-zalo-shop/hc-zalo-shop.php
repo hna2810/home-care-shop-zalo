@@ -2,18 +2,19 @@
 /**
  * Plugin Name: HC Zalo Shop API
  * Description: API cho Zalo Mini App "Home Care Shop": sản phẩm, đặt hàng vào WooCommerce, đơn của tôi, đổi token SĐT Zalo. Tắt plugin là gỡ xong.
- * Version: 1.2.0
+ * Version: 1.3.0
  * Author: Home Care
  * Requires Plugins: woocommerce
  */
 
 if (!defined('ABSPATH')) exit;
 
-define('HCZS_VER', '1.2.0');
+define('HCZS_VER', '1.3.0');
 define('HCZS_NS', 'hc/v1');
 define('HCZS_SOURCE', 'zalo-miniapp-shop');
 
 require_once __DIR__ . '/webhook.php';
+require_once __DIR__ . '/checkout.php';
 
 /* ------------------------------------------------------------------ */
 /* Cài đặt                                                             */
@@ -45,6 +46,7 @@ function hczs_opt($key) {
         'account' => '',
         'holder'  => '',
         'miniapp' => '',
+        'ckey'    => '',
     );
     $all = get_option('hczs_settings', array());
     $v = isset($all[$key]) ? $all[$key] : '';
@@ -415,6 +417,41 @@ function hczs_phone(WP_REST_Request $req) {
     return rest_ensure_response(array('phone' => $num));
 }
 
+/* Chuỗi VietQR (chuẩn EMVCo) cho Zalo Checkout SDK: Payment.openCheckoutPopup cần chuỗi này, không phải link ảnh */
+function hczs_bank_bin($code) {
+    $map = array(
+        'LPB' => '970449', 'VCB' => '970436', 'TCB' => '970407', 'MB' => '970422', 'ICB' => '970415', 'BIDV' => '970418',
+        'VBA' => '970405', 'ACB' => '970416', 'VPB' => '970432', 'TPB' => '970423', 'HDB' => '970437', 'SHB' => '970443',
+        'VIB' => '970441', 'SEAB' => '970440', 'OCB' => '970448', 'STB' => '970403', 'MSB' => '970426', 'EIB' => '970431',
+    );
+    $code = strtoupper(trim((string) $code));
+    if (preg_match('/^\d{6}$/', $code)) return $code;
+    return isset($map[$code]) ? $map[$code] : '';
+}
+
+function hczs_crc16($s) {
+    $crc = 0xFFFF;
+    for ($i = 0, $n = strlen($s); $i < $n; $i++) {
+        $crc ^= ord($s[$i]) << 8;
+        for ($j = 0; $j < 8; $j++) $crc = ($crc & 0x8000) ? (($crc << 1) ^ 0x1021) & 0xFFFF : ($crc << 1) & 0xFFFF;
+    }
+    return strtoupper(str_pad(dechex($crc), 4, '0', STR_PAD_LEFT));
+}
+
+function hczs_vietqr_payload($code, $account, $amount, $content) {
+    $bin = hczs_bank_bin($code);
+    $account = preg_replace('/[^0-9A-Za-z]/', '', (string) $account);
+    if ($bin === '' || $account === '') return '';
+    $f = function ($id, $v) { return $id . str_pad((string) strlen($v), 2, '0', STR_PAD_LEFT) . $v; };
+    $bene = $f('00', $bin) . $f('01', $account);
+    $mai = $f('00', 'A000000727') . $f('01', $bene) . $f('02', 'QRIBFTTA');
+    $content = mb_substr(hczs_ascii($content), 0, 50);
+    $p = $f('00', '01') . $f('01', '12') . $f('38', $mai) . $f('53', '704')
+       . ($amount > 0 ? $f('54', (string) (int) round($amount)) : '') . $f('58', 'VN')
+       . ($content !== '' ? $f('62', $f('08', $content)) : '') . '6304';
+    return $p . hczs_crc16($p);
+}
+
 function hczs_ascii($s) {
     $s = remove_accents((string) $s);
     $s = preg_replace('/[^A-Za-z0-9 ]/', '', $s);
@@ -503,11 +540,14 @@ function hczs_order(WP_REST_Request $req) {
             'account' => $bk['account'],
             'holder'  => $bk['holder'],
             'content' => $content,
+            'payload' => hczs_vietqr_payload($bk['code'], $bk['account'], $total, $content),
             'qr'      => 'https://img.vietqr.io/image/' . rawurlencode($bk['code']) . '-' . rawurlencode($bk['account']) . '-compact2.png?' . http_build_query(array(
                 'amount' => (int) round($total), 'addInfo' => $content, 'accountName' => $bk['holder'],
             )),
         );
     }
+    $ck = hczs_ck_params($order);
+    if ($ck) $res['checkout'] = $ck;
     set_transient($dupe, $res, 2 * MINUTE_IN_SECONDS);
     hczs_notify($order, $address);
     return rest_ensure_response($res);
@@ -606,6 +646,7 @@ add_action('admin_init', function () {
         // Ô secret để trống = giữ secret cũ
         $out['secret'] = !empty($v['secret']) ? sanitize_text_field($v['secret']) : (isset($old['secret']) ? $old['secret'] : '');
         $out['apikey'] = !empty($v['apikey']) ? sanitize_text_field($v['apikey']) : (isset($old['apikey']) ? $old['apikey'] : '');
+        $out['ckey'] = !empty($v['ckey']) ? sanitize_text_field($v['ckey']) : (isset($old['ckey']) ? $old['ckey'] : '');
         return $out;
     }));
 });
@@ -630,6 +671,11 @@ function hczs_admin_page() {
                     <input type="password" name="hczs_settings[apikey]" value="" class="regular-text" autocomplete="off" placeholder="<?php echo !empty($s['apikey']) ? 'Đã lưu (để trống = giữ nguyên)' : 'Dán API Key ở mục Open APIS'; ?>">
                     <p class="description">Dùng để kiểm tra chữ ký webhook. Webhook URL khai ở Open APIS: <code><?php echo esc_html(rest_url(HCZS_NS . '/za/webhook')); ?></code></p>
                     <?php $wl = get_option('hczs_webhook_log', array()); if ($wl) { echo '<p class="description">Sự kiện gần nhất:</p><ul style="margin:4px 0 0 16px;list-style:disc">'; foreach (array_slice($wl, 0, 5) as $r) echo '<li>' . esc_html($r['time'] . ' · ' . $r['event'] . ' · chữ ký: ' . $r['sig']) . '</li>'; echo '</ul>'; } ?>
+                </td></tr>
+                <tr><th>Checkout SDK Private key</th><td>
+                    <input type="password" name="hczs_settings[ckey]" value="" class="regular-text" autocomplete="off" placeholder="<?php echo !empty($s['ckey']) ? 'Đã lưu (để trống = giữ nguyên)' : 'Dán Private key của Checkout SDK'; ?>">
+                    <p class="description">Lấy ở miniapp.zaloplatforms.com → Mini App → Checkout SDK → Cấu hình chung. Notify Url (cả COD và Chuyển khoản): <code><?php echo esc_html(rest_url(HCZS_NS . '/za/ck-notify')); ?></code>. Đơn đổi sang Hoàn thành = báo Zalo thanh toán thành công, Đã hủy = thất bại.</p>
+                    <?php $cl = get_option('hczs_ck_log', array()); if ($cl) { echo '<ul style="margin:4px 0 0 16px;list-style:disc">'; foreach (array_slice($cl, 0, 6) as $r) echo '<li>' . esc_html($r['time'] . ' · ' . $r['msg']) . '</li>'; echo '</ul>'; } ?>
                 </td></tr>
                 <tr><th>Zalo Mini App ID</th><td><input name="hczs_settings[miniapp]" value="<?php echo $f('miniapp'); ?>" class="regular-text" placeholder="ID Mini App">
                     <p class="description">Webhook chỉ xử lý sự kiện của đúng Mini App này.</p></td></tr>
